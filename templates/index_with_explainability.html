@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>ML-SecureAPI Demo with Explainability</title>
+<style>
+body{font-family:Arial;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);padding:20px;margin:0}
+.container{max-width:1400px;margin:0 auto}
+.header{background:white;padding:30px;border-radius:10px;text-align:center;margin-bottom:20px}
+.header h1{color:#667eea;margin:0}
+.content{display:flex;gap:20px}
+.card{background:white;padding:20px;border-radius:10px;flex:1}
+.card h2{color:#667eea;margin-top:0}
+input,textarea,select{width:100%;padding:10px;margin:5px 0;border:2px solid #ddd;border-radius:5px;box-sizing:border-box}
+button{padding:10px 20px;margin:5px;border:none;border-radius:5px;cursor:pointer;font-size:14px}
+.btn-primary{background:#667eea;color:white}
+.btn-secondary{background:#95a5a6;color:white}
+.example-btn{background:#f0f0f0;border:2px solid #667eea}
+.result{margin-top:20px;padding:15px;border-radius:5px;display:none}
+.result.show{display:block}
+.safe{background:#d4edda;border:2px solid #28a745}
+.danger{background:#f8d7da;border:2px solid #dc3545}
+.explainability{margin-top:20px;padding:15px;background:#f8f9fa;border-radius:5px;border-left:4px solid #667eea}
+.explainability h3{color:#667eea;margin-top:0}
+.feature-bar{margin:8px 0;display:flex;align-items:center}
+.feature-name{width:180px;font-size:13px;font-weight:600}
+.bar-container{flex:1;background:#e0e0e0;height:25px;border-radius:3px;position:relative;overflow:hidden}
+.bar-fill{height:100%;background:linear-gradient(90deg,#667eea,#764ba2);display:flex;align-items:center;padding:0 8px;color:white;font-size:11px;font-weight:bold}
+.bar-fill.negative{background:linear-gradient(90deg,#e74c3c,#c0392b)}
+.bar-fill.positive{background:linear-gradient(90deg,#27ae60,#229954)}
+.explanation-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+@media(max-width:1200px){.explanation-grid{grid-template-columns:1fr}}
+@media(max-width:968px){.content{flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="header">
+<h1>ML-SecureAPI with Explainability</h1>
+<p>Real-time API Vulnerability Detection + SHAP & LIME Explanations</p>
+<p style="color:#999">CIS Master's Project - Vrushali Harane (924166376)</p>
+</div>
+<div class="content">
+<div class="card">
+<h2>Test Request</h2>
+<div style="margin:10px 0">
+<button class="example-btn" onclick="loadSQL()">SQL Injection</button>
+<button class="example-btn" onclick="loadXSS()">XSS Attack</button>
+<button class="example-btn" onclick="loadNormal()">Normal</button>
+</div>
+<form id="form" onsubmit="return submitForm(event)">
+<label>Method:</label>
+<select id="method">
+<option>GET</option>
+<option>POST</option>
+</select>
+<label>URL:</label>
+<input type="text" id="url" required placeholder="https://api.example.com/users">
+<label>Headers:</label>
+<textarea id="headers" rows="3" placeholder="User-Agent: Mozilla/5.0"></textarea>
+<label>Body:</label>
+<textarea id="body" rows="3"></textarea>
+<div style="margin-top:10px">
+<button type="submit" class="btn-primary">Check Security</button>
+<button type="button" class="btn-secondary" onclick="clearForm()">Clear</button>
+</div>
+</form>
+<div id="loading" style="display:none;text-align:center;margin-top:20px">
+<p>Analyzing request...</p>
+</div>
+</div>
+<div class="card">
+<h2>Analysis Results</h2>
+<div id="result" class="result"></div>
+<div id="explainability" style="display:none"></div>
+<div style="background:#e7f3ff;padding:15px;border-left:4px solid #2196F3;border-radius:5px">
+<h3 style="color:#2196F3;margin-top:0">How It Works</h3>
+<ul>
+<li><strong>28 Security Features:</strong> Extracted from HTTP requests</li>
+<li><strong>XGBoost Model:</strong> Trained on CSIC 2010 dataset (61K+ requests)</li>
+<li><strong>88.72% Accuracy:</strong> Real-world performance</li>
+<li><strong>SHAP:</strong> Shows global feature importance</li>
+<li><strong>LIME:</strong> Explains individual predictions</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<script>
+function loadSQL(){document.getElementById('method').value='GET';document.getElementById('url').value='https://api.example.com/users?id=1\' OR \'1\'=\'1';document.getElementById('headers').value='User-Agent: Mozilla/5.0';document.getElementById('body').value='';}
+function loadXSS(){document.getElementById('method').value='GET';document.getElementById('url').value='https://api.example.com/search?q=<script>alert(1)<\\/script>';document.getElementById('headers').value='User-Agent: Mozilla/5.0';document.getElementById('body').value='';}
+function loadNormal(){document.getElementById('method').value='GET';document.getElementById('url').value='https://api.example.com/users/123';document.getElementById('headers').value='User-Agent: Mozilla/5.0';document.getElementById('body').value='';}
+function clearForm(){document.getElementById('form').reset();document.getElementById('result').style.display='none';document.getElementById('explainability').style.display='none';}
+function submitForm(e){e.preventDefault();document.getElementById('loading').style.display='block';document.getElementById('result').style.display='none';document.getElementById('explainability').style.display='none';var data={method:document.getElementById('method').value,url:document.getElementById('url').value,headers:document.getElementById('headers').value,body:document.getElementById('body').value};fetch('/api/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}).then(function(r){return r.json()}).then(function(result){document.getElementById('loading').style.display='none';showResult(result)}).catch(function(err){document.getElementById('loading').style.display='none';alert('Error: '+err.message)});return false;}
+function showResult(result){var div=document.getElementById('result');var explDiv=document.getElementById('explainability');var p=result.prediction;var html='';var cls='safe';if(p.is_attack===null){html='<h3>Model Not Loaded</h3><p>Feature extraction working.</p>';cls='safe';}else if(p.recommendation==='BLOCK'){html='<h3 style="color:#dc3545">ATTACK DETECTED</h3>';html+='<p><strong>Verdict:</strong> MALICIOUS</p>';html+='<p><strong>Confidence:</strong> '+(p.confidence*100).toFixed(1)+'%</p>';html+='<p><strong>Recommendation:</strong> '+p.recommendation+'</p>';cls='danger';}else{html='<h3 style="color:#28a745">SAFE</h3>';html+='<p><strong>Verdict:</strong> Safe</p>';html+='<p><strong>Confidence:</strong> '+(p.confidence*100).toFixed(1)+'%</p>';cls='safe';}
+if(result.top_indicators){html+='<hr><p><strong>Security Indicators:</strong></p><ul>';for(var key in result.top_indicators){html+='<li>'+key+': '+result.top_indicators[key]+'</li>';}html+='</ul>';}
+div.innerHTML=html;div.className='result show '+cls;
+if(result.shap_available||result.lime_available){var explHTML='<div class="explainability"><h3>Explainability Analysis</h3><div class="explanation-grid">';
+if(result.shap_available){explHTML+='<div><h4 style="color:#667eea;margin-top:0">SHAP Feature Importance</h4><p style="font-size:12px;color:#666">Shows which features most influenced this prediction</p>';var shapData=result.shap_explanation;var shapItems=Object.entries(shapData).sort(function(a,b){return Math.abs(b[1])-Math.abs(a[1])}).slice(0,8);for(var i=0;i<shapItems.length;i++){var fname=shapItems[i][0];var fval=shapItems[i][1];var absVal=Math.abs(fval);var maxAbs=Math.abs(shapItems[0][1]);var pct=(absVal/maxAbs)*100;var barClass=fval>0?'positive':'negative';explHTML+='<div class="feature-bar"><div class="feature-name">'+fname.replace(/_/g,' ')+'</div><div class="bar-container"><div class="bar-fill '+barClass+'" style="width:'+pct+'%">'+fval.toFixed(3)+'</div></div></div>';}explHTML+='</div>';}
+if(result.lime_available){explHTML+='<div><h4 style="color:#667eea;margin-top:0">LIME Local Explanation</h4><p style="font-size:12px;color:#666">Local feature contributions for this specific request</p>';var limeData=result.lime_explanation;var limeItems=Object.entries(limeData).sort(function(a,b){return Math.abs(b[1])-Math.abs(a[1])}).slice(0,8);var maxLimeAbs=Math.abs(limeItems[0][1]);for(var i=0;i<limeItems.length;i++){var fname=limeItems[i][0];var fval=limeItems[i][1];var absVal=Math.abs(fval);var pct=(absVal/maxLimeAbs)*100;var barClass=fval>0?'positive':'negative';explHTML+='<div class="feature-bar"><div class="feature-name">'+fname.replace(/_/g,' ')+'</div><div class="bar-container"><div class="bar-fill '+barClass+'" style="width:'+pct+'%">'+fval.toFixed(3)+'</div></div></div>';}explHTML+='</div>';}
+explHTML+='</div><p style="font-size:11px;color:#666;margin-top:15px;margin-bottom:0"><strong>Interpretation:</strong> Positive values (green) push toward Attack prediction. Negative values (red) push toward Normal prediction. Larger bars = stronger influence.</p></div>';explDiv.innerHTML=explHTML;explDiv.style.display='block';}}
+</script>
+</body>
+</html>
